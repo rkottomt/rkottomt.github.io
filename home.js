@@ -867,6 +867,16 @@
                 'On a twelve-file batch against hand-checked ground truth, the pipeline produced forty-eight raw candidates and sixteen high-confidence vehicles after the physics gate.',
                 'The confirmed set was stable across every platform profiled\u201448/48 detection parity between Jetson, VM, and CN10624 runs. Faster or slower was acceptable; different answers were not.'
               ]
+            },
+            {
+              heading: 'Next step: mapping slant-stack to an FPGA',
+              body: [
+                'On Arm, slant-stack became the bottleneck—exactly the kind of work an FPGA does best. This is my proposed design for moving the detector into programmable logic. The data rate is small for an FPGA: ~14k channels at ~238 Hz is ~3.3 MS/s, so at 200 MHz there are ~60 clock cycles per sample, and a few time-multiplexed pipelines can serve every channel.',
+                'Front end: unwrap optical phase and differentiate to strain-rate with a per-channel state word in BRAM, then run the 2–40 Hz Butterworth as two fixed-point IIR biquads (a 2 Hz FIR at 238 Hz would need hundreds of taps).',
+                'Seeding: a cheap sum-of-squares energy detector flags seeds in the road-adjacent region. Each seed’s local patch (e.g. 64 channels × 2,048 samples) is written into BRAM banked one bank per channel, so all 64 channels can be read in the same cycle.',
+                'Slant-stack core: a ROM stores precomputed per-channel delays for each trial speed (5 m spacing at 8–45 m/s is ~26–149 samples per channel). Delayed reads feed a 6-level pipelined adder tree that outputs one stacked sample per clock; squaring and accumulating gives a coherence score, and the peak picks the vehicle speed.',
+                'Physics gate: simple comparators check stripe contrast, the 8–45 m/s speed range, and spatial persistence, so only compact detections (time, position, speed, confidence) leave the fabric. Verification would mirror the project’s bar: a bit-accurate Python model, stage-by-stage comparison in Verilator on recorded DAS files, and 48/48 parity before running on hardware.'
+              ]
             }
           ],
           specsTitle: 'Key parameters',
